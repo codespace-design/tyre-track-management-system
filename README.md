@@ -1,12 +1,43 @@
-Tyre Retread Management - Django scaffold (demo)
+# Tyre Track – Tyre Retreading Business Management System
 
-Quick start:
-1. Create a Python virtualenv and activate it.
-2. pip install -r requirements.txt
-3. Update tyre_retread_project/settings.py DATABASES with your MySQL credentials or use sqlite for quick demo.
-4. python manage.py makemigrations && python manage.py migrate
-5. Create superuser: python manage.py createsuperuser --username admin --email admin@example.com
-   (set password to 'admin' for demo if you like - change before production)
-6. python manage.py runserver
+A business management platform developed for tyre retreading operations to streamline customer management, inventory tracking, billing, and production workflows.
 
-This scaffold includes the core app, models, views and standalone HTML templates (no base.html inheritance).
+## Features
+
+- Customer management
+- Work order tracking
+- Inventory management
+- Billing system
+- Production monitoring
+- Centralized business dashboard
+
+## Tech Stack
+
+- Python
+- Django
+- MySQL
+
+## Project Overview
+
+Tyre Track digitizes day-to-day operations in tyre retreading businesses by providing a centralized system for managing customer records, production activities, inventory, and billing information.
+
+## Benefits
+
+- Improved operational efficiency
+- Reduced paperwork
+- Better inventory tracking
+- Enhanced business visibility
+
+## Learning Outcomes
+
+- Business application development
+- Database design
+- Workflow automation
+- Django framework implementation
+
+## Future Enhancements
+
+- GST invoicing
+- Mobile support
+- Analytics dashboard
+- Customer notification system
