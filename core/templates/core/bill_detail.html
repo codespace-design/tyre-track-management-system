@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bill #{{ bill.id }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+{% include 'core/_nav.html' %}
+
+<div class="container mt-4">
+  <h3>Bill #{{ bill.id }}</h3>
+  <p><strong>Customer:</strong> {{ bill.customer.name }} &nbsp; <strong>Date:</strong> {{ bill.created_at }}</p>
+
+  <h5>Tyres</h5>
+  <table class="table">
+    <thead><tr><th>Tyre Size</th><th>Qty</th><th>Unit ₹</th><th>Line ₹</th></tr></thead>
+    <tbody>
+      {% for it in bill.items.all %}
+        <tr><td>{{ it.tyre_size.name }}</td><td>{{ it.quantity }}</td><td>₹{{ it.price }}</td><td>₹{{ it.line_total }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h5>Consumables</h5>
+  <table class="table">
+    <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Line</th></tr></thead>
+    <tbody>
+      {% for u in bill.usages.all %}
+        <tr><td>{{ u.inventory_item.name }}</td><td>{{ u.quantity_used }}</td><td>₹{{ u.unit_cost }}</td><td>₹{{ u.line_cost }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p><strong>Subtotal:</strong> ₹{{ bill.subtotal }}</p>
+  <p><strong>GST ({{ gst_percent }}%)</strong>: ₹{{ bill.gst_amount }}</p>
+  <p><strong>Total:</strong> ₹{{ bill.total }}</p>
+
+  <a class="btn btn-primary" id="downloadBtn" href="{% url 'core:bill_print_pdf' bill.id %}">Download Invoice</a>
+  <a class="btn btn-secondary" href="{% url 'core:billing_list' %}">Back</a>
+</div>
+<script>
+  // If ?download=1 present, auto-trigger download once
+  (function(){
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('download') === '1') {
+      const a = document.getElementById('downloadBtn');
+      if (a) { a.click(); }
+      // remove flag from URL without reload
+      url.searchParams.delete('download');
+      window.history.replaceState({}, '', url.toString());
+    }
+  })();
+</script>
+</body>
+</html>

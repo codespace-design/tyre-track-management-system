@@ -1,0 +1,384 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Create Bill — Tyre Retread</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>.formset-row { vertical-align: middle; } .low-stock { background:#fff3cd; }</style>
+</head>
+<body>
+{% include 'core/_nav.html' %}
+
+<div class="container mt-4">
+  <h3 class="mb-3" style="color:#93c5fd">Create Bill</h3>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="row">
+    <!-- left column: bill header + tyre items -->
+    <div class="col-md-8">
+      <div class="card mb-3 p-2 p-md-3">
+        <div class="card-body">
+          <form method="post" id="billing-form">{% csrf_token %}
+            <h5 class="mb-3">Bill Details</h5>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Select Customer</label>
+                {{ form.customer }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Select Vehicle </label>
+                {{ form.vehicle }}
+              </div>
+            </div>
+
+            <hr>
+            <h5 class="mt-4">Tyres (Retreading)</h5>
+            {{ formset.management_form }}
+            <table class="table table-sm align-middle" id="items-table">
+              <thead><tr><th>Tyre Size</th><th>Qty</th><th>Price (unit, leave 0 to use tyre base price)</th><th>Processed</th><th>Delete</th></tr></thead>
+              <tbody>
+                {% for f in formset %}
+                  <tr class="formset-row">
+                    <td class="w-50">{{ f.tyre_size }}</td>
+                    <td style="width:120px">{{ f.quantity }}</td>
+                    <td style="width:180px">{{ f.price }}</td>
+                    <td style="width:130px">{{ f.processed }}</td>
+                    <td>{{ f.DELETE }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            <button type="button" id="add-item" class="btn btn-outline-secondary btn-sm mb-3">+ Add another tyre item</button>
+
+            <hr>
+            <h5>Consumables Used (Inventory)</h5>
+            <p class="small text-muted">Select consumables used; unit price is taken from inventory (admin-set). Stock is validated automatically.</p>
+
+            {{ usage_formset.management_form }}
+            <table class="table table-sm align-middle" id="usage-table">
+              <thead><tr><th>Consumable</th><th>Qty Used</th><th>Available</th></tr></thead>
+              <tbody>
+                {% for u in usage_formset %}
+                  <tr>
+                    <td class="w-50">{{ u.inventory_item }}</td>
+                    <td style="width:160px">{{ u.quantity_used }}</td>
+                    <td style="width:160px" class="available-col">-</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+
+            <div class="row align-items-center g-3 mb-3">
+              <div class="col-md-6">
+                <button type="button" id="add-usage" class="btn btn-outline-secondary btn-sm">+ Add another consumable</button>
+              </div>
+              <div class="col-md-6 text-md-end">
+                <button class="btn btn-primary">Save Bill</button>
+                <a href="{% url 'core:billing_list' %}" class="btn btn-secondary">Cancel</a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- right column: quick add customer & vehicle -->
+    <div class="col-md-4">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h6>Add Customer (quick)</h6>
+          <form method="post" id="customer-inline">{% csrf_token %}
+            {{ customer_form.as_p }}
+            <div class="d-flex gap-2">
+              <button type="button" id="save-cust" class="btn btn-sm btn-primary">Add Customer</button>
+              <button type="button" id="copy-cust" class="btn btn-sm btn-outline-primary">Use this customer for bill</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <h6>Add Vehicle (quick)</h6>
+          <form method="post" id="vehicle-inline">{% csrf_token %}
+            {{ vehicle_form.as_p }}
+            <p class="small text-muted">Select tyre size for the vehicle (optional).</p>
+            <div class="d-flex gap-2">
+              <button type="button" id="save-veh" class="btn btn-sm btn-primary">Add Vehicle</button>
+              <button type="button" id="attach-veh" class="btn btn-sm btn-outline-primary">Attach this vehicle to bill</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card mt-3">
+        <div class="card-body">
+          <h6>Totals</h6>
+          <div class="d-flex justify-content-between"><span>Tyres Subtotal</span><strong id="tyresSubtotal">₹0.00</strong></div>
+          <div class="d-flex justify-content-between"><span>Consumables</span><strong id="consumablesSubtotal">₹0.00</strong></div>
+          <hr>
+          <div class="d-flex justify-content-between"><span>GST ({{ gst_percent }}%)</span><strong id="gstAmount">₹0.00</strong></div>
+          <div class="d-flex justify-content-between fs-5 mt-2"><span>Total</span><strong id="grandTotal">₹0.00</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- small scripts: helper to clone usage row & populate available qty via AJAX -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Attach handlers to existing items rows
+  function attachItemHandlers(row) {
+    const tyreSelect = row.querySelector("select[name$='-tyre_size']");
+    const qtyInput = row.querySelector("input[name$='-quantity']");
+    const priceInput = row.querySelector("input[name$='-price']");
+    // optional line total cell: create or use existing
+    let lineCell = row.querySelector('.line-total');
+    if (!lineCell) {
+      lineCell = document.createElement('td');
+      lineCell.className = 'line-total text-end';
+      row.appendChild(lineCell);
+    }
+
+    function updateLine() {
+      const qty = parseFloat(qtyInput.value || 0);
+      const price = parseFloat(priceInput.value || 0);
+      const line = (qty * price) || 0;
+      lineCell.textContent = line.toFixed(2);
+    }
+
+    // when tyre size changes, fetch base price and set price input
+    if (tyreSelect) {
+      tyreSelect.addEventListener('change', function (e) {
+        const val = e.target.value;
+        if (!val) {
+          priceInput.value = '';
+          updateLine();
+          return;
+        }
+        fetch(`/api/tyresize/${val}/price/`, {credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}})
+          .then(r => r.json())
+          .then(data => {
+            if (data.base_price !== undefined) {
+              priceInput.value = parseFloat(data.base_price).toFixed(2);
+            }
+            updateLine();
+          })
+          .catch(err => {
+            console.error('tyresize price fetch failed', err);
+            updateLine();
+          })
+      });
+    }
+
+    // when quantity or price changes, recalc
+    qtyInput && qtyInput.addEventListener('input', updateLine);
+    priceInput && priceInput.addEventListener('input', updateLine);
+
+    // init
+    updateLine();
+  }
+
+  // attach handlers to all item rows
+  document.querySelectorAll("table.table tbody tr").forEach(row => {
+    // we attempt to attach only if it has an items-*-tyre_size select
+    if (row.querySelector("select[name$='-tyre_size']")) {
+      attachItemHandlers(row);
+    }
+  });
+
+  // If you dynamically add item rows (clone), call attachItemHandlers(newRow)
+  document.getElementById('add-item')?.addEventListener('click', function () {
+    const tbody = document.querySelector('#items-table tbody');
+    const totalForms = document.querySelector("input[name='items-TOTAL_FORMS']");
+    if (!totalForms) return;
+    const idx = parseInt(totalForms.value, 10);
+    const template = tbody.querySelector('tr.formset-row');
+    if (!template) return;
+    const clone = template.cloneNode(true);
+    clone.querySelectorAll('input, select').forEach(el => {
+      ['name','id'].forEach(attr => {
+        if (el.hasAttribute(attr)) el.setAttribute(attr, el.getAttribute(attr).replace(/items-\d+-/, `items-${idx}-`));
+      });
+      if (el.tagName === 'SELECT') { el.selectedIndex = 0; }
+      else if (el.type === 'checkbox') { el.checked = false; }
+      else { el.value = ''; }
+    });
+    // ensure delete checkbox exists and is unchecked
+    const del = clone.querySelector("input[name$='-DELETE']");
+    if (del) del.checked = false;
+    totalForms.value = idx + 1;
+    tbody.appendChild(clone);
+    attachItemHandlers(clone);
+    computeTotals();
+  });
+
+  // --- Consumables: show available quantity and prevent over-select ---
+  function attachUsageHandlers(usageRow) {
+    const select = usageRow.querySelector("select[name$='-inventory_item']");
+    const qty = usageRow.querySelector("input[name$='-quantity_used']");
+    const availCell = usageRow.querySelector('.available-col');
+    function refreshAvailability(id) {
+      if (!id) { availCell && (availCell.textContent = '-'); return; }
+      fetch(`/api/inventory/${id}/detail/`, {credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(r => r.json())
+        .then(d => {
+          if (availCell) availCell.textContent = d.quantity ?? '-';
+          if (qty && typeof d.quantity === 'number') {
+            const v = parseInt(qty.value || '0', 10);
+            if (v > d.quantity) { qty.value = d.quantity; }
+            qty.max = d.quantity;
+          }
+        })
+        .catch(() => { if (availCell) availCell.textContent = '-'; });
+    }
+    select && select.addEventListener('change', e => refreshAvailability(e.target.value));
+    qty && qty.addEventListener('input', () => {
+      const max = parseInt(qty.max || '0', 10);
+      const v = parseInt(qty.value || '0', 10);
+      if (max && v > max) qty.value = max;
+      if (v < 0) qty.value = 0;
+    });
+    // init
+    if (select && select.value) refreshAvailability(select.value);
+  }
+  document.querySelectorAll('#usage-table tbody tr').forEach(attachUsageHandlers);
+
+  // Add usage row
+  document.getElementById('add-usage')?.addEventListener('click', function () {
+    const tbody = document.querySelector('#usage-table tbody');
+    const totalForms = document.querySelector("input[name='usage-TOTAL_FORMS']");
+    const idx = parseInt(totalForms.value, 10);
+    const empty = tbody.querySelector('tr');
+    const clone = empty.cloneNode(true);
+    clone.querySelectorAll('input, select').forEach(el => {
+      ['name','id'].forEach(attr => { if (el.hasAttribute(attr)) el.setAttribute(attr, el.getAttribute(attr).replace(/usage-\d+-/, `usage-${idx}-`)); });
+      if (el.type === 'checkbox') { el.checked = false; }
+      else { el.value = ''; }
+    });
+    const availCell = clone.querySelector('.available-col');
+    if (availCell) availCell.textContent = '-';
+    totalForms.value = idx + 1;
+    tbody.appendChild(clone);
+    attachUsageHandlers(clone);
+    computeTotals();
+  });
+
+  // --- Inline add customer: POST then select on bill form ---
+  document.getElementById('save-cust')?.addEventListener('click', function () {
+    const form = document.getElementById('customer-inline');
+    const fdRaw = new FormData(form);
+    const fd = new FormData();
+    // map prefixed fields to API expected names
+    fd.append('name', (fdRaw.get('cust-name') || '').toString());
+    fd.append('phone', (fdRaw.get('cust-phone') || '').toString());
+    fd.append('email', (fdRaw.get('cust-email') || '').toString());
+    fd.append('address', (fdRaw.get('cust-address') || '').toString());
+    // include CSRF
+    const csrf = form.querySelector("input[name='csrfmiddlewaretoken']");
+    if (csrf) fd.append('csrfmiddlewaretoken', csrf.value);
+    fetch('{% url "core:customer_create_api" %}', { method:'POST', body: fd, credentials:'same-origin' })
+      .then(r => r.json())
+      .then(d => {
+        if (d.error) { alert(d.error); return; }
+        // update bill customer select
+        const sel = document.querySelector("#billing-form select[name='customer']");
+        if (sel) {
+          const opt = document.createElement('option');
+          opt.value = String(d.id); opt.textContent = d.label; sel.appendChild(opt); sel.value = String(d.id);
+          sel.dispatchEvent(new Event('change'));
+        }
+        alert('Customer added and selected.');
+      })
+      .catch(() => alert('Failed to add customer'));
+  });
+
+  // Use inline customer fields without saving (copy into bill form if your bill form allows free text — here we require saved customer, so this keeps behavior as selecting the saved one)
+  document.getElementById('copy-cust')?.addEventListener('click', function () {
+    // For consistency, invoke the same save flow as Add Customer then select
+    const btn = document.getElementById('save-cust');
+    if (btn) btn.click();
+  });
+
+  // --- Inline add vehicle: requires selected customer on bill form ---
+  document.getElementById('save-veh')?.addEventListener('click', function () {
+    const billCustomer = document.querySelector("#billing-form select[name='customer']");
+    if (!billCustomer || !billCustomer.value) { alert('Select a customer on the bill first.'); return; }
+    const vform = document.getElementById('vehicle-inline');
+    const fdRaw = new FormData(vform);
+    const fd = new FormData();
+    fd.append('customer_id', billCustomer.value);
+    // map prefixed fields to API expected names
+    fd.append('registration_number', (fdRaw.get('veh-registration_number') || '').toString());
+    fd.append('model', (fdRaw.get('veh-model') || '').toString());
+    fd.append('notes', (fdRaw.get('veh-notes') || '').toString());
+    const tyreVal = (fdRaw.get('veh-tyre_size') || '').toString();
+    if (tyreVal) fd.append('tyre_size', tyreVal);
+    // include CSRF
+    const csrf = vform.querySelector("input[name='csrfmiddlewaretoken']");
+    if (csrf) fd.append('csrfmiddlewaretoken', csrf.value);
+    fetch('{% url "core:vehicle_create_api" %}', { method:'POST', body: fd, credentials:'same-origin' })
+      .then(r => r.json())
+      .then(d => {
+        if (d.error) { alert(d.error); return; }
+        const vsel = document.querySelector("#billing-form select[name='vehicle']");
+        if (vsel) {
+          const opt = document.createElement('option');
+          opt.value = String(d.id); opt.textContent = d.label; vsel.appendChild(opt); vsel.value = String(d.id);
+        }
+        alert('Vehicle added and selected.');
+      })
+      .catch(() => alert('Failed to add vehicle'));
+  });
+
+  document.getElementById('attach-veh')?.addEventListener('click', function () {
+    alert('Use Add Vehicle to save first, then it will be selected.');
+  });
+
+  // Warn if any consumable rows are marked delete: they won't be deducted
+  document.getElementById('billing-form')?.addEventListener('submit', function (e) {
+    const dels = Array.from(document.querySelectorAll("#usage-table input[type='checkbox'][name$='-DELETE']")).filter(c => c.checked);
+    if (dels.length) {
+      if (!confirm('You have consumable rows marked for delete. They will NOT be saved or deducted. Continue?')) {
+        e.preventDefault();
+        return false;
+      }
+    }
+  });
+
+  // Live totals summary
+  function computeTotals() {
+    // Tyres subtotal
+    let tyres = 0;
+    document.querySelectorAll('#items-table tbody tr').forEach(row => {
+      const qty = parseFloat(row.querySelector("input[name$='-quantity']")?.value || 0);
+      const price = parseFloat(row.querySelector("input[name$='-price']")?.value || 0);
+      tyres += (qty * price) || 0;
+    });
+    // Consumables subtotal (client-side unknown unit_cost; keep 0 to avoid misleading figures)
+    let cons = 0;
+    const gstPct = parseFloat('{{ gst_percent }}');
+    const gstAmt = (tyres + cons) * gstPct / 100.0;
+    const total = tyres + cons + gstAmt;
+    const el = (id, val) => { const n = document.getElementById(id); if (n) n.textContent = '₹' + val.toFixed(2); };
+    el('tyresSubtotal', tyres);
+    el('consumablesSubtotal', cons);
+    el('gstAmount', gstAmt);
+    el('grandTotal', total);
+  }
+  document.addEventListener('input', function (e) {
+    if (e.target.matches("#items-table input") || e.target.matches('#usage-table input')) computeTotals();
+  });
+  computeTotals();
+});
+</script>
+
+</body>
+</html>

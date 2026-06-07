@@ -1,0 +1,63 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'core/theme.css' %}">
+<script defer src="{% static 'core/ui.js' %}"></script>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'core:dashboard' %}">TyreRetread</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        {% if user.is_authenticated %}
+          {% if user.is_superuser %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:dashboard' %}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_pending' %}">Approve Staff</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:tyre_size_list' %}">Tyre Sizes</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:inventory_list' %}">Inventory</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:supplier_list' %}">Suppliers</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:billing_list' %}">All Bills</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Django Admin</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:dashboard' %}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:billing_create' %}">Create Bill</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:billing_list' %}">My Bills</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:customer_list' %}">Customers</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'core:inventory_list' %}">Inventory</a></li>
+          {% endif %}
+        {% endif %}
+      </ul>
+      <div class="d-flex">
+        {% if user.is_authenticated %}
+          <span class="navbar-text text-white me-3">Hello, {{ user.username }}</span>
+          <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#logoutModal">Logout</button>
+        {% else %}
+          <a class="btn btn-outline-light btn-sm" href="{% url 'core:login' %}">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Logout confirm modal -->
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title" id="logoutModalLabel">Confirm Logout</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Do you want to logout?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+        <a class="btn btn-primary" href="{% url 'core:logout' %}">Yes</a>
+      </div>
+    </div>
+  </div>
+  </div>
+
+
+

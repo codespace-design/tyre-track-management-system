@@ -1,0 +1,249 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard — Tyre Retread</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.umd.min.js"></script>
+  <style>
+    /* Constrain charts to avoid uncontrolled growth */
+    .chart-wrap { position: relative; min-height: 240px; height: 320px; max-height: 60vh; }
+    .chart-tools { display:flex; gap:.5rem; align-items:center; }
+    .chart-tools .form-select, .chart-tools .btn { height: 32px; padding: 0 .5rem; font-size:.9rem; }
+  </style>
+</head>
+<body>
+{% include 'core/_nav.html' %}
+
+<div class="container mt-4">
+  <h3>Dashboard</h3>
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  {% if user.is_superuser %}
+    <!-- KPI Cards row -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+          <small class="text-muted">Total Revenue</small>
+          <h4 class="mt-2">₹{{ total_revenue }}</h4>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+          <small class="text-muted">Total Bills</small>
+          <h4 class="mt-2">{{ total_bills }}</h4>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+          <small class="text-muted">Customers</small>
+          <h4 class="mt-2">{{ total_customers }}</h4>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+          <small class="text-muted">Suppliers</small>
+          <h4 class="mt-2">{{ total_suppliers }}</h4>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin actions -->
+    <div class="d-flex justify-content-end mb-3">
+      <a class="btn btn-outline-secondary" href="{% url 'core:sales_report_pdf' %}">Download Sales (PDF)</a>
+    </div>
+
+    <!-- Charts row: monthly | weekly -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="card p-3 shadow-sm">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="mb-0">Monthly Sales</h6>
+            <div class="chart-tools">
+              <select id="monthlyRange" class="form-select form-select-sm">
+                <option value="6">Last 6</option>
+                <option value="12" selected>Last 12</option>
+                <option value="24">Last 24</option>
+                <option value="all">All</option>
+              </select>
+              <button id="monthlyReset" class="btn btn-outline-secondary btn-sm" type="button">Reset Zoom</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card p-3 shadow-sm">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="mb-0">Weekly Sales</h6>
+            <div class="chart-tools">
+              <select id="weeklyRange" class="form-select form-select-sm">
+                <option value="4">Last 4</option>
+                <option value="8" selected>Last 8</option>
+                <option value="16">Last 16</option>
+                <option value="all">All</option>
+              </select>
+              <button id="weeklyReset" class="btn btn-outline-secondary btn-sm" type="button">Reset Zoom</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="weeklyChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row: top tyre sizes | processed ratio -->
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card p-3 shadow-sm">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="mb-0">Top Tyre Sizes by Revenue</h6>
+            <button id="topReset" class="btn btn-outline-secondary btn-sm" type="button">Reset Zoom</button>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="topSizesChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card p-3 shadow-sm">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="mb-0">Processed vs Unprocessed Tyres</h6>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="processedChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Script to render small, separate charts -->
+    <script>
+      // Ensure zoom plugin is registered when using UMD build
+      try {
+        if (window['chartjs-plugin-zoom']) { Chart.register(window['chartjs-plugin-zoom']); }
+      } catch (e) { /* noop */ }
+
+      // Source data from server
+      const monthsAll = {{ months|safe }};
+      const monthSumsAll = {{ month_sums|safe }};
+      const weeksAll = {{ weeks|safe }};
+      const weekSumsAll = {{ week_sums|safe }};
+      const topSizes = {{ top_sizes|safe }};
+      const topRevenues = {{ top_revenues|safe }};
+      const processed = {{ processed_count|default:0 }};
+      const unprocessed = {{ unprocessed_count|default:0 }};
+
+      // Helpers
+      function sliceLast(labels, data, n) {
+        if (n === 'all') return { labels, data };
+        const k = Math.max(1, Math.min(parseInt(n, 10) || labels.length, labels.length));
+        return { labels: labels.slice(-k), data: data.slice(-k) };
+      }
+
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { enabled: true },
+          zoom: {
+            zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+            pan: { enabled: true, mode: 'x' }
+          }
+        }
+      };
+
+      // Monthly chart
+      const mctx = document.getElementById('monthlyChart').getContext('2d');
+      const monthlyRangeEl = document.getElementById('monthlyRange');
+      const monthlyResetBtn = document.getElementById('monthlyReset');
+      let mData = sliceLast(monthsAll, monthSumsAll, monthlyRangeEl.value);
+      const monthlyChart = new Chart(mctx, {
+        type: 'line',
+        data: { labels: mData.labels, datasets: [{ label: 'Monthly Sales', data: mData.data, fill: true, tension: 0.2, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,.15)' }]},
+        options: commonOptions
+      });
+      monthlyRangeEl.addEventListener('change', () => {
+        const s = sliceLast(monthsAll, monthSumsAll, monthlyRangeEl.value);
+        monthlyChart.data.labels = s.labels;
+        monthlyChart.data.datasets[0].data = s.data;
+        monthlyChart.update();
+      });
+      monthlyResetBtn.addEventListener('click', () => monthlyChart.resetZoom());
+
+      // Weekly chart
+      const wctx = document.getElementById('weeklyChart').getContext('2d');
+      const weeklyRangeEl = document.getElementById('weeklyRange');
+      const weeklyResetBtn = document.getElementById('weeklyReset');
+      let wData = sliceLast(weeksAll, weekSumsAll, weeklyRangeEl.value);
+      const weeklyChart = new Chart(wctx, {
+        type: 'bar',
+        data: { labels: wData.labels, datasets: [{ label: 'Weekly Sales', data: wData.data, barPercentage: 0.6, backgroundColor: 'rgba(25,135,84,.6)', borderColor: '#198754' }]},
+        options: commonOptions
+      });
+      weeklyRangeEl.addEventListener('change', () => {
+        const s = sliceLast(weeksAll, weekSumsAll, weeklyRangeEl.value);
+        weeklyChart.data.labels = s.labels;
+        weeklyChart.data.datasets[0].data = s.data;
+        weeklyChart.update();
+      });
+      weeklyResetBtn.addEventListener('click', () => weeklyChart.resetZoom());
+
+      // Top sizes (horizontal bar with zoom)
+      const tctx = document.getElementById('topSizesChart').getContext('2d');
+      const topResetBtn = document.getElementById('topReset');
+      const topChart = new Chart(tctx, {
+        type: 'bar',
+        data: { labels: topSizes, datasets: [{ label: 'Revenue', data: topRevenues, backgroundColor: 'rgba(255,193,7,.6)', borderColor: '#ffc107' }]},
+        options: { ...commonOptions, indexAxis: 'y' }
+      });
+      topResetBtn.addEventListener('click', () => topChart.resetZoom());
+
+      // Processed vs Unprocessed
+      const pctx = document.getElementById('processedChart').getContext('2d');
+      new Chart(pctx, {
+        type: 'doughnut',
+        data: { labels: ['Processed','Unprocessed'], datasets: [{ data: [processed, unprocessed], backgroundColor: ['#0d6efd','#6c757d'] }]},
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // If redirected after bill creation, trigger invoice download once
+      const lastBill = {{ request.session.last_bill_id|default:'null' }};
+      if (lastBill) {
+        try {
+          const a = document.createElement('a');
+          a.href = `{% url 'core:bill_print_pdf' pk=0 %}`.replace('/0/', `/${lastBill}/`);
+          a.download = '';
+          document.body.appendChild(a); a.click(); a.remove();
+        } catch (e) {}
+        // Clear key via beacon
+        fetch('{% url 'core:dashboard' %}', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': '{{ csrf_token }}' }, body: new URLSearchParams({ action: 'clear_last_bill' })}).catch(()=>{});
+      }
+    </script>
+
+  {% else %}
+    <!-- Billing staff view -->
+    <div class="card p-3 mb-3">
+      <h5>Your Bills</h5>
+      <p><strong>Total:</strong> ₹{{ total }}</p>
+      <p><strong>Open tyre items to process:</strong> {{ open_items }}</p>
+      <a class="btn btn-primary" href="{% url 'core:billing_create' %}">Create Bill</a>
+    </div>
+  {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

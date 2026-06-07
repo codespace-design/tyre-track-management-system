@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bills — Tyre Retread</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+{% include 'core/_nav.html' %}
+
+
+<div class="container mt-4">
+  <h3>Bills</h3>
+  <div class="card">
+    <div class="card-body">
+      <table class="table table-hover">
+        <thead><tr><th>#</th><th>Customer</th><th>Created By</th><th>Subtotal</th><th>GST</th><th>Total</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for b in bills %}
+            <tr>
+              <td>{{ b.id }}</td>
+              <td>{{ b.customer.name }}</td>
+              <td>{{ b.created_by.username }}</td>
+              <td>₹{{ b.subtotal }}</td>
+              <td>₹{{ b.gst_amount }}</td>
+              <td><strong>₹{{ b.total }}</strong></td>
+              <td>{{ b.created_at }}</td>
+              <td>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'core:bill_detail' b.id %}">View</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:bill_print_pdf' b.id %}">Download</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center">No bills found</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <a href="{% url 'core:billing_create' %}" class="btn btn-primary">Create new bill</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

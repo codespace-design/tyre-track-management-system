@@ -1,0 +1,55 @@
+/* Futuristic theme: gradient background, glass cards, smooth transitions */
+html, body { height: 100%; }
+body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 40%, #0b1324 100%); color: #ffffff; }
+.navbar { backdrop-filter: saturate(150%) blur(6px); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.card { border: 1px solid rgba(255,255,255,.06); background: rgba(17, 24, 39, 0.6); color: #e5e7eb; box-shadow: 0 6px 18px rgba(0,0,0,.25); transition: transform .2s ease, box-shadow .2s ease; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+.table { color: #ffffff; }
+.table tr, .table td, .table th { color: #ffffff !important; opacity: 1 !important; }
+.card .table tr, .card .table td, .card .table th { color: #ffffff !important; }
+.table thead th { color: #ffffff; border-color: rgba(255,255,255,.08); }
+/* Remove any white table backgrounds from Bootstrap defaults */
+.table > :not(caption) > * > * { background-color: transparent !important; border-color: rgba(255,255,255,.08); }
+.table tbody tr { transition: background-color .2s ease; }
+.table tbody tr:hover { background: rgba(59,130,246,.08); }
+.btn-primary { background: linear-gradient(180deg,#2563eb,#1d4ed8); border: none; box-shadow: 0 8px 16px rgba(37,99,235,.25); }
+.btn-primary:hover { filter: brightness(1.05); }
+.btn-outline-secondary { color: #cbd5e1; border-color: #334155; }
+.btn-outline-secondary:hover { background: #334155; color: #e5e7eb; }
+/* Input styling */
+input[type="text"], input[type="password"], input[type="email"], input[type="number"], textarea, select, .form-control, .form-select {
+  background: rgba(15,23,42,.55);
+  color: #ffffff;
+  border: 1px solid rgba(148,163,184,.28);
+  border-radius: 16px;
+  backdrop-filter: blur(8px);
+  transition: all .2s ease;
+}
+/* Ensure placeholders are clearly visible across browsers (white) */
+input::placeholder, textarea::placeholder { color: #ffffff !important; opacity: 1 !important; }
+input::-webkit-input-placeholder, textarea::-webkit-input-placeholder { color: #ffffff !important; opacity: 1 !important; }
+input::-moz-placeholder, textarea::-moz-placeholder { color: #ffffff !important; opacity: 1 !important; }
+input:-ms-input-placeholder, textarea:-ms-input-placeholder { color: #ffffff !important; opacity: 1 !important; }
+input::-ms-input-placeholder, textarea::-ms-input-placeholder { color: #ffffff !important; opacity: 1 !important; }
+input:focus, textarea:focus, select:focus, .form-control:focus, .form-select:focus {
+  border-color: #60a5fa; box-shadow: 0 0 0 .25rem rgba(59,130,246,.18); outline: none;
+}
+.form-floating > .form-control, .form-floating > .form-select { background: rgba(15,23,42,.55); }
+.btn, .form-control, .form-select, input, textarea, select { transition: all .2s ease; }
+.alert { border: 1px solid rgba(255,255,255,.08); }
+.modal-content { background: rgba(17,24,39,.95); color: #e5e7eb; border: 1px solid rgba(255,255,255,.06); }
+/* Checkboxes (processed column) */
+.form-check-input { background-color: rgba(15,23,42,.55); border: 1px solid rgba(148,163,184,.35); }
+.form-check-input:focus { box-shadow: 0 0 0 .25rem rgba(59,130,246,.18); border-color: #60a5fa; }
+.form-check-input:checked { background-color: #2563eb; border-color: #1d4ed8; }
+
+/* Force general text to white for readability */
+h1, h2, h3, h4, h5, h6, p, label, small, span, li, dt, dd, th, td { color: #ffffff; }
+.form-label { color: #ffffff; }
+a:not(.btn) { color: #ffffff; }
+a:not(.btn):hover { color: #f8fafc; }
+.text-muted { color: #ffffff !important; opacity: .75; }
+.navbar .nav-link { color: #ffffff; }
+/* Reveal animations */
+.reveal { opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .4s ease; }
+.reveal.show { opacity: 1; transform: translateY(0); }

@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Billing Staff Signup — Tyre Retread</title>
+
+  <!-- Fonts & icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-1: #020b16;
+      --bg-2: #04243a;
+      --glass: rgba(255,255,255,0.02);
+      --accent: #4fb3ff;
+      --muted: rgba(255,255,255,0.65);
+      --input-border: rgba(255,255,255,0.06);
+    }
+
+    html,body{height:100%;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    body{
+      margin:0;
+      background:linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+      color: #eaf6ff;
+      -webkit-font-smoothing:antialiased;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:3rem 1rem;
+    }
+
+    .bg-grid { pointer-events:none; position:fixed; inset:0; z-index:0; opacity:0.08; mix-blend-mode:screen;
+      background-image:linear-gradient(0deg, rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 80px 80px, 80px 80px; transform: rotate(-1deg);
+    }
+
+    .container-card{position:relative;z-index:2;max-width:920px;width:100%}
+    .futuristic-card{border-radius:14px;overflow:hidden;background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));backdrop-filter: blur(10px) saturate(120%);box-shadow: 0 10px 40px rgba(1,6,20,0.65);border: 1px solid rgba(255,255,255,0.03);}
+    .card-top{padding:1rem 1.25rem;background:linear-gradient(90deg, rgba(79,179,255,0.03), rgba(20,60,90,0.02));display:flex;align-items:center;gap:1rem;border-bottom:1px solid rgba(255,255,255,0.02)}
+    .brand {display:flex;align-items:center;gap:.75rem;font-weight:700;color:#eaf6ff;font-size:1rem}
+    .brand .logo {width:44px;height:44px;border-radius:8px;display:inline-grid;place-items:center;background:linear-gradient(135deg,var(--accent),#2a93d9);box-shadow:0 6px 22px rgba(47,134,198,0.12);font-weight:800}
+    .card-body{padding:1.75rem 1.5rem;}
+    h4{margin:0 0 0.35rem 0;font-weight:700}
+    p.lead{color:var(--muted);margin-bottom:0.9rem}
+
+    /* form controls: transparent, rounded, white placeholder */
+    form .form-control{
+      background:transparent;border-radius:12px;border:1px solid var(--input-border);padding:.78rem .95rem;color: #eaf6ff;
+      transition: box-shadow .16s, border-color .16s, transform .12s;backdrop-filter: blur(4px);
+    }
+
+    /* placeholder color — cross-browser, high specificity */
+    .futuristic-card form .form-control::placeholder { color: #ffffff !important; opacity: 0.9 !important; }
+    .futuristic-card form .form-control::-webkit-input-placeholder { color: #ffffff !important; opacity: 0.9 !important; }
+    .futuristic-card form .form-control:-ms-input-placeholder { color: #ffffff !important; opacity: 0.9 !important; }
+    .futuristic-card form .form-control::-ms-input-placeholder { color: #ffffff !important; opacity: 0.9 !important; }
+    .futuristic-card form .form-control::-moz-placeholder { color: #ffffff !important; opacity: 0.9 !important; }
+    .futuristic-card form .form-control:-moz-placeholder { color: #ffffff !important; opacity: 0.9 !important; }
+
+    form .form-control:focus{outline:none;border-color:var(--accent);box-shadow:0 8px 30px rgba(79,179,255,0.06);}
+    form .form-control:hover{border-color: rgba(79,179,255,0.09);}
+
+    form .form-control.is-invalid{border-color:#ff6b6b; box-shadow:0 6px 24px rgba(255,107,107,0.08);}
+
+    .input-group-text{background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted)}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),#3aa0e6);border:none;border-radius:12px;padding:.58rem 1.05rem;font-weight:600;box-shadow: 0 8px 30px rgba(34,100,160,0.12)}
+    .btn-primary:hover{transform:translateY(-2px)}
+    .muted-note{color:var(--muted);font-size:.9rem}
+    .neon-line{height:3px;background:linear-gradient(90deg,transparent, rgba(79,179,255,0.22), transparent);border-radius:2px;margin-top:10px}
+    .field-error{color:#ffb3b3;font-size:.85rem;margin-top:.45rem;display:none}
+    @media (max-width:768px){.card-body{padding:1.2rem}.brand .logo{width:36px;height:36px}}
+    .orb{position:absolute;right:-60px;top:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 20% 20%, rgba(79,179,255,0.12), transparent 30%), linear-gradient(45deg,#020b16 0%, transparent 60%);filter:blur(14px);opacity:0.75;z-index:1}
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="container-card">
+    <div class="futuristic-card">
+      <div class="card-top">
+        <div class="brand">
+          <div class="logo">TR</div>
+          <div>
+            TyreRetread <div style="font-size:11px;color:var(--muted);font-weight:600">Billing Staff Signup</div>
+          </div>
+        </div>
+        <div class="ms-auto muted-note">Admin approval required</div>
+      </div>
+
+      <div class="card-body row gx-4 align-items-center">
+        <div class="col-md-6 mb-3 mb-md-0">
+          <h4>Create your billing account</h4>
+          <p class="lead">Provide accurate details. Your account will be reviewed and approved by an administrator.</p>
+          <div class="neon-line" aria-hidden="true"></div>
+        </div>
+
+        <div class="col-md-6">
+          <form id="signupForm" method="post" novalidate>
+            {% csrf_token %}
+
+            <!-- Full name -->
+            <div class="mb-3">
+              <label for="fullName" class="form-label">Full name</label>
+              <input id="fullName" name="full_name" class="form-control" type="text" placeholder="e.g. Gouri Nandhan" required aria-required="true" aria-label="Full name" />
+              {% if form.full_name.errors %}
+                <div class="field-error" style="display:block">
+                  {% for e in form.full_name.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% else %}
+                <div id="fullNameError" class="field-error">Please enter your full name (min 3 characters).</div>
+              {% endif %}
+            </div>
+
+            <!-- Username -->
+            <div class="mb-3">
+              <label for="username" class="form-label">Username</label>
+              <div class="input-group">
+                <input id="username" name="username" class="form-control" type="text" placeholder="choose a username" required aria-required="true" aria-label="Username" />
+                <span class="input-group-text">@</span>
+              </div>
+              {% if form.username.errors %}
+                <div class="field-error" style="display:block">
+                  {% for e in form.username.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% else %}
+                <div id="usernameError" class="field-error">Username must be 3–20 characters, letters, numbers, underscores only.</div>
+              {% endif %}
+            </div>
+
+            <!-- Email -->
+            <div class="mb-3">
+              <label for="email" class="form-label">Email</label>
+              <input id="email" name="email" class="form-control" type="email" placeholder="you@example.com" required aria-required="true" aria-label="Email address" />
+              {% if form.email.errors %}
+                <div class="field-error" style="display:block">
+                  {% for e in form.email.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+              {% else %}
+                <div id="emailError" class="field-error">Please enter a valid email address.</div>
+              {% endif %}
+            </div>
+
+            <!-- Password -->
+            <div class="mb-3">
+              <label for="password" class="form-label">Password</label>
+              <div class="input-group">
+                <input id="password" name="password1" class="form-control" type="password" placeholder="Create a strong password" required aria-required="true" aria-label="Password" />
+                <button type="button" class="btn btn-outline-light" id="togglePwd" aria-label="Toggle password visibility">Show</button>
+              </div>
+              <div id="pwdStrength" style="height:8px;border-radius:6px;background:rgba(255,255,255,0.04);margin-top:.5rem;overflow:hidden">
+                <div id="pwdStrengthBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff6b6b,#ffd36b);transition:width .18s"></div>
+              </div>
+              {% if form.password1.errors %}
+                <div class="field-error" style="display:block">{% for e in form.password1.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+              {% else %}
+                <div id="passwordError" class="field-error">Password must be at least 6 characters, include a lowercase letter, a number and a special character.</div>
+              {% endif %}
+            </div>
+
+            <!-- Confirm password -->
+            <div class="mb-3">
+              <label for="confirmPassword" class="form-label">Confirm password</label>
+              <input id="confirmPassword" name="password2" class="form-control" type="password" placeholder="Re-enter password" required aria-required="true" aria-label="Confirm password" />
+              {% if form.password2.errors %}
+                <div class="field-error" style="display:block">{% for e in form.password2.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+              {% else %}
+                <div id="confirmPwdError" class="field-error">Passwords do not match.</div>
+              {% endif %}
+            </div>
+
+            <!-- Phone -->
+            <div class="mb-3">
+              <label for="phoneInput" class="form-label">Phone</label>
+              <input id="phoneInput" name="phone" class="form-control" inputmode="tel" placeholder="+91 98765 43210" aria-label="Phone number" />
+              {% if form.phone.errors %}
+                <div class="field-error" style="display:block">{% for e in form.phone.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+              {% else %}
+                <div id="phoneError" class="field-error">Please enter a valid phone number (7–15 digits).</div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary">Submit request</button>
+              <a href="{% url 'core:login' %}" class="btn btn-link text-white">Back to login</a>
+            </div>
+
+            <div id="formSuccess" class="alert alert-success mt-3" style="display:none">Form looks good — submitting...</div>
+            <div id="formFail" class="alert alert-danger mt-3" style="display:none">Please fix the errors above before submitting.</div>
+          </form>
+        
+        </div>
+      </div>
+    </div>
+    <div class="orb" aria-hidden="true"></div>
+  </div>
+
+<script>
+  (function(){
+    const form = document.getElementById('signupForm');
+    const phone = document.getElementById('phoneInput');
+    const phoneError = document.getElementById('phoneError');
+    const formFail = document.getElementById('formFail');
+    const formSuccess = document.getElementById('formSuccess');
+    const pwd = document.getElementById('password');
+    const confirmPwd = document.getElementById('confirmPassword');
+    const email = document.getElementById('email');
+
+    function isValidPhone(v){
+      if(!v) return false;
+      const digits = v.replace(/[^0-9]/g,'');
+      return digits.length >= 7 && digits.length <= 15;
+    }
+
+    // ---------- robust email sanitizer/validator ----------
+    function sanitizeValue(v){
+      if(typeof v !== 'string') return '';
+      // remove BOM/zero-width characters and trim
+      return v.replace(/[\uFEFF\u200B\u200C\u200D\u2060]/g, '').trim();
+    }
+
+    function validateEmailInput(input){
+      if(!input) return false;
+      const raw = (input.value || '');
+      const v = sanitizeValue(raw);
+      // update the input's value to the sanitized one so the server receives it
+      if(input.value !== v) input.value = v;
+
+      // Prefer native HTML5 validation if the input is type=email
+      try {
+        if(typeof input.checkValidity === 'function' && input.type && input.type.toLowerCase() === 'email'){
+          return input.checkValidity();
+        }
+      } catch (e){
+        // fall back to regex
+      }
+
+      // permissive fallback: one @ and at least one dot after it
+      const permissive = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return permissive.test(v);
+    }
+    // ------------------------------------------------------
+
+    function validatePasswordRules(v){
+      if(!v || v.length < 6) return false;
+      if(!/[a-z]/.test(v)) return false;
+      if(!/[0-9]/.test(v)) return false;
+      if(!/[^A-Za-z0-9]/.test(v)) return false;
+      return true;
+    }
+
+    function showError(elem, show, msg){ if(!elem) return; elem.style.display = show ? 'block' : 'none'; if(msg) elem.textContent = msg; }
+
+    // ensure inputs have .form-control if widget didn't render it
+    document.addEventListener('DOMContentLoaded', function(){
+      Array.from(form.querySelectorAll('input, textarea, select')).forEach(function(el){ if(!el.classList.contains('form-control')) el.classList.add('form-control'); });
+    });
+
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      formFail.style.display = 'none';
+      formSuccess.style.display = 'none';
+
+      const requiredInputs = Array.from(form.querySelectorAll('[required]'));
+      let ok = true;
+      for(const inp of requiredInputs){ inp.classList.remove('is-invalid'); if(!inp.value || inp.value.trim() === ''){ ok = false; inp.classList.add('is-invalid'); } }
+
+      // email format check (robust)
+      if(email){
+        email.classList.remove('is-invalid');
+        const okEmail = validateEmailInput(email);
+        if(!okEmail){
+          ok = false;
+          email.classList.add('is-invalid');
+          showError(document.getElementById('emailError'), true, 'Please enter a valid email address (e.g. name@example.com).');
+        } else {
+          showError(document.getElementById('emailError'), false);
+        }
+      }
+
+      // password composition rule
+      if(pwd){
+        pwd.classList.remove('is-invalid');
+        if(!validatePasswordRules(pwd.value)){
+          ok = false; pwd.classList.add('is-invalid');
+          showError(document.getElementById('passwordError'), true, 'Password must be ≥6 chars, include a lowercase letter, a number and a special character.');
+        } else showError(document.getElementById('passwordError'), false);
+      }
+
+      // confirm password
+      if(pwd && confirmPwd){
+        confirmPwd.classList.remove('is-invalid');
+        if(pwd.value !== confirmPwd.value){
+          ok = false; confirmPwd.classList.add('is-invalid');
+          showError(document.getElementById('confirmPwdError'), true, 'Passwords do not match.');
+        } else showError(document.getElementById('confirmPwdError'), false);
+      }
+
+      // phone validation
+      if(phone){
+        phone.classList.remove('is-invalid');
+        if(phone.value && !isValidPhone(phone.value)){
+          ok = false; phone.classList.add('is-invalid'); showError(phoneError, true, 'Please enter a valid phone number (7–15 digits).');
+        } else showError(phoneError, false);
+      }
+
+      if(!ok){ formFail.style.display = 'block'; formFail.scrollIntoView({behavior:'smooth', block:'center'}); return false; }
+
+      formSuccess.style.display = 'block';
+      setTimeout(()=>{ form.submit(); }, 350);
+    });
+
+    // remove error state live
+    form.addEventListener('input', function(e){
+      const t = e.target;
+      if(t.classList.contains('is-invalid')) t.classList.remove('is-invalid');
+      if(t.id === 'phoneInput') showError(phoneError, false);
+      if(t.id === 'email') showError(document.getElementById('emailError'), false);
+      if(t.id === 'password') showError(document.getElementById('passwordError'), false);
+      if(t.id === 'confirmPassword') showError(document.getElementById('confirmPwdError'), false);
+    });
+
+    // password strength bar + toggle
+    const pwdBar = document.getElementById('pwdStrengthBar');
+    const toggle = document.getElementById('togglePwd');
+    function calcStrength(s){ let score=0; if(s.length>=6) score++; if(s.length>=10) score++; if(/[A-Z]/.test(s)) score++; if(/[0-9]/.test(s)) score++; if(/[^A-Za-z0-9]/.test(s)) score++; return Math.min(score,5); }
+    function updateBar(v){ const s=calcStrength(v); const pct=(s/5)*100; if(pwdBar) pwdBar.style.width = pct + '%'; if(pwdBar){ if(s>=4) pwdBar.style.background='linear-gradient(90deg,#7ef2c7,#3ad6d6)'; else if(s>=3) pwdBar.style.background='linear-gradient(90deg,#ffd36b,#ffb86b)'; else pwdBar.style.background='linear-gradient(90deg,#ff6b6b,#ffd36b)'; } }
+    const pwdInput = document.getElementById('password'); if(pwdInput) pwdInput.addEventListener('input', function(){ updateBar(pwdInput.value); });
+    if(toggle){ toggle.addEventListener('click', function(){ if(pwdInput.type==='password'){ pwdInput.type='text'; confirmPwd.type='text'; toggle.textContent='Hide'; } else { pwdInput.type='password'; confirmPwd.type='password'; toggle.textContent='Show'; } }); }
+
+  })();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
